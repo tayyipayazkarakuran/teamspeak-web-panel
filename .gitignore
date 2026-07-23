@@ -1,0 +1,17 @@
+node_modules/
+data/
+backup/
+.env
+.opencode/
+*.dmp
+*.log
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo

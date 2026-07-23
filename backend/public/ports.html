@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Port Havuzu - TeamSpeak Server Manager</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-light text-dark">
+  <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand fw-bold text-primary fs-4" href="index.html">
+        TeamSpeak <span class="text-dark">Manager</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item"><a class="nav-link text-dark" href="index.html" data-i18n="nav.public_servers">Sunucu Listesi</a></li>
+          <li class="nav-item"><a class="nav-link text-dark" href="servers.html" data-i18n="nav.my_servers">Sunucularım</a></li>
+          <li class="nav-item"><a class="nav-link text-primary fw-bold active" href="ports.html" data-i18n="nav.port_pool">Port Havuzu</a></li>
+        </ul>
+        <div id="authNav" class="d-flex align-items-center"></div>
+        <button id="langSwitchBtn" class="btn btn-outline-secondary btn-sm ms-2" onclick="toggleLang()">EN</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="fw-bold mb-1" data-i18n="ports.title">Port Havuzu</h2>
+        <p class="text-muted mb-0" data-i18n="ports.desc">Toplam 1000 adet hazır port bloğunun kullanım durumu.</p>
+      </div>
+      <div>
+        <span class="badge bg-success fs-6 me-2" id="freeCount"><span data-i18n="ports.free">Boş</span>: -</span>
+        <span class="badge bg-primary fs-6 me-2" id="usedCount"><span data-i18n="ports.used">Kullanımda</span>: -</span>
+        <button class="btn btn-outline-primary btn-sm" onclick="syncPorts()" data-i18n="ports.sync">Portları Senkronize Et</button>
+      </div>
+    </div>
+
+    <div class="card bg-white border text-dark shadow-sm mb-4">
+      <div class="card-header bg-light border-bottom fw-bold" data-i18n="ports.map.title">Port Blok Haritası</div>
+      <div class="card-body">
+        <div class="port-grid" id="portMap">
+          <p class="text-muted text-center w-100" data-i18n="ports.loading">Yükleniyor...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login Modal -->
+  <div class="modal fade" id="loginModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content bg-white text-dark border">
+        <div class="modal-header border-bottom">
+          <h5 class="modal-title fw-bold" data-i18n="common.login">Giriş Yap</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div id="loginError" class="alert alert-danger d-none"></div>
+          <div class="mb-3">
+            <label class="form-label" data-i18n="common.username">Kullanıcı Adı</label>
+            <input type="text" id="loginUsername" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" data-i18n="common.password">Şifre</label>
+            <input type="password" id="loginPassword" class="form-control">
+          </div>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-primary" onclick="login()" data-i18n="common.login">Giriş Yap</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      loadPortMap();
+    });
+  </script>
+</body>
+</html>

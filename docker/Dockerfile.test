@@ -1,0 +1,44 @@
+FROM debian:bullseye-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    openssl \
+    libstdc++6 \
+    sqlite3 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd -g 4242 teaspeak && \
+    useradd -M -u 4242 -g 4242 -d /opt/teaspeak -s /sbin/nologin teaspeak
+
+WORKDIR /opt/teaspeak
+
+COPY teaspeakfiles/TeaSpeakServer .
+COPY teaspeakfiles/libs/ ./libs/
+COPY teaspeakfiles/certs/ ./certs/
+COPY teaspeakfiles/resources/ ./resources/
+COPY teaspeakfiles/buildVersion.txt .
+COPY teaspeakfiles/commanddocs/ ./commanddocs/
+COPY teaspeakfiles/geoloc/ ./geoloc/
+COPY teaspeakfiles/providers/ ./providers/
+COPY teaspeakfiles/teastart_minimal.sh .
+
+RUN mkdir -p /opt/teaspeak/data/logs /opt/teaspeak/data/files /opt/teaspeak/data/certs /opt/teaspeak/data/database /opt/teaspeak/data/config /opt/teaspeak/data/crash_dumps && \
+    ln -sf /opt/teaspeak/data/logs logs && \
+    ln -sf /opt/teaspeak/data/files files && \
+    ln -sf /opt/teaspeak/data/certs certs && \
+    ln -sf /opt/teaspeak/data/database database && \
+    ln -sf /opt/teaspeak/data/config config && \
+    ln -sf /opt/teaspeak/data/crash_dumps crash_dumps && \
+    chmod +x TeaSpeakServer teastart_minimal.sh && \
+    chown -R teaspeak:teaspeak /opt/teaspeak
+
+EXPOSE 9987/udp 10011/tcp 30011/tcp
+
+VOLUME ["/opt/teaspeak/data"]
+
+USER teaspeak
+
+ENV LD_LIBRARY_PATH="/opt/teaspeak/libs"
+
+ENTRYPOINT ["./TeaSpeakServer"]
+CMD ["-Pvoice.default_port=9987", "-Pbinding.query.port=10011", "-Pbinding.file.port=30011", "-Pbinding.voice.default_host=0.0.0.0", "-Pbinding.query.host=0.0.0.0", "-Pbinding.file.host=0.0.0.0", "-Pgeneral.database.url=sqlite://database/TeaData.sqlite"]

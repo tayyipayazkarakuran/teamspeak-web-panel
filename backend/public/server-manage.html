@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sunucu Yönetimi - TeamSpeak Server Manager</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .ts3-window {
+      border: 1px solid #ced4da;
+      border-radius: 6px;
+      background-color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .ts3-header {
+      background: #e9ecef;
+      padding: 8px 12px;
+      border-bottom: 1px solid #dee2e6;
+      font-size: 0.85rem;
+    }
+    .ts3-tree-pane {
+      background: #ffffff;
+      border-right: 1px solid #dee2e6;
+      height: 380px;
+      overflow-y: auto;
+      padding: 10px;
+    }
+    .ts3-info-pane {
+      background: #f8f9fa;
+      height: 380px;
+      overflow-y: auto;
+      padding: 15px;
+    }
+    .ts3-console-pane {
+      background: #ffffff;
+      border-top: 1px solid #dee2e6;
+      height: 120px;
+      overflow-y: auto;
+      padding: 8px 12px;
+      font-family: monospace;
+      font-size: 0.8rem;
+    }
+    .ts3-tree-item {
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.9rem;
+      margin-bottom: 2px;
+    }
+    .ts3-tree-item:hover { background-color: #e9ecef; }
+    .ts3-tree-item.selected { background-color: #0d6efd; color: #ffffff; }
+    .ts3-tree-client {
+      margin-left: 20px;
+      color: #198754;
+      font-weight: 500;
+    }
+    .ts3-tree-client.drag-over { background-color: #d1e7dd; }
+    .context-menu {
+      position: absolute;
+      display: none;
+      z-index: 10000;
+      background: #ffffff;
+      border: 1px solid #ced4da;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      border-radius: 4px;
+      min-width: 160px;
+    }
+    .context-menu-item {
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: #212529;
+    }
+    .context-menu-item:hover { background-color: #0d6efd; color: #ffffff; }
+  </style>
+</head>
+<body class="bg-light text-dark">
+  <div id="contextMenu" class="context-menu"></div>
+
+  <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand fw-bold text-primary fs-4" href="index.html">
+        TeamSpeak <span class="text-dark">Manager</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item"><a class="nav-link text-dark" href="index.html" data-i18n="nav.public_servers">Sunucu Listesi</a></li>
+          <li class="nav-item"><a class="nav-link text-primary fw-bold active" href="servers.html" data-i18n="nav.my_servers">Sunucularım</a></li>
+          <li class="nav-item"><a class="nav-link text-dark" href="ports.html" data-i18n="nav.port_pool">Port Havuzu</a></li>
+        </ul>
+        <div id="authNav" class="d-flex align-items-center"></div>
+        <button id="langSwitchBtn" class="btn btn-outline-secondary btn-sm ms-2" onclick="toggleLang()">EN</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="fw-bold mb-1" id="manageTitle" data-i18n="manage.title">Yönetim Paneli</h2>
+        <p class="text-muted mb-0" data-i18n="manage.desc">Odaları düzenleyin, kullanıcı taşıyın, yetki verin ve sunucuyu yapılandırın.</p>
+      </div>
+      <a href="servers.html" class="btn btn-outline-secondary" data-i18n="manage.back">Geri Dön</a>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs mb-4" id="manageTabs" role="tablist">
+      <li class="nav-item">
+        <button class="nav-link active fw-bold text-primary" id="ts3client-tab" data-bs-toggle="tab" data-bs-target="#ts3client-pane" data-i18n="manage.tab.ts3">TeamSpeak Görünümü</button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link fw-bold" id="channels-tab" data-bs-toggle="tab" data-bs-target="#channels-pane" data-i18n="manage.tab.channels">Oda Yönetimi</button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link fw-bold" id="clients-tab" data-bs-toggle="tab" data-bs-target="#clients-pane" data-i18n="manage.tab.clients">Aktif Kullanıcılar</button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link fw-bold" id="bans-tab" data-bs-toggle="tab" data-bs-target="#bans-pane" data-i18n="manage.tab.bans">Yasaklılar</button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link fw-bold" id="tokens-tab" data-bs-toggle="tab" data-bs-target="#tokens-pane" data-i18n="manage.tab.tokens">Yetki Anahtarları</button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link fw-bold" id="settings-tab" data-bs-toggle="tab" data-bs-target="#settings-pane" data-i18n="manage.tab.settings">Sunucu Ayarları</button>
+      </li>
+    </ul>
+
+    <div class="tab-content" id="manageTabContent">
+
+      <!-- Tab 0: TS3 View -->
+      <div class="tab-pane fade show active" id="ts3client-pane">
+        <div class="ts3-window">
+          <div class="ts3-header d-flex justify-content-between align-items-center">
+            <span data-i18n="manage.ts3.header">Sunucu Ağacı — Sürükle bırak kullanıcı taşıma, sağ tık menü</span>
+            <button class="btn btn-sm btn-outline-primary py-0" onclick="loadServerManage()" data-i18n="manage.ts3.refresh">Yenile</button>
+          </div>
+          <div class="row g-0">
+            <div class="col-md-6 ts3-tree-pane" id="ts3TreePane">
+              <div class="text-muted text-center py-4" data-i18n="manage.loading">Yükleniyor...</div>
+            </div>
+            <div class="col-md-6 ts3-info-pane" id="ts3InfoPane">
+              <h5 class="fw-bold text-primary mb-2" id="inspectTitle" data-i18n="manage.inspect.server">Sunucu</h5>
+              <div id="inspectContent" class="small">
+                <p class="text-muted">Sol ağaçtan bir oda veya kullanıcı seçin.</p>
+              </div>
+            </div>
+          </div>
+          <div class="ts3-console-pane" id="ts3Console">
+            <div class="text-secondary">[Log]</div>
+            <div class="text-primary" id="ts3LogBuffer">Ready.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 1: Channels -->
+      <div class="tab-pane fade" id="channels-pane">
+        <div class="card bg-white border text-dark shadow-sm">
+          <div class="card-header bg-light border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold" data-i18n="manage.channels.title">Sunucu Odaları</h5>
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addChannelModal" data-i18n="manage.channels.add">Yeni Oda Ekle</button>
+          </div>
+          <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th data-i18n="manage.channels.col.cid">CID</th>
+                  <th data-i18n="manage.channels.col.name">Oda Adı</th>
+                  <th data-i18n="manage.channels.col.topic">Konu</th>
+                  <th data-i18n="manage.channels.col.slots">Maks Slot</th>
+                  <th width="200" data-i18n="manage.channels.col.actions">İşlemler</th>
+                </tr>
+              </thead>
+              <tbody id="channelsTableBody">
+                <tr><td colspan="5" class="text-center text-muted" data-i18n="manage.loading">Yükleniyor...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Clients -->
+      <div class="tab-pane fade" id="clients-pane">
+        <div class="card bg-white border text-dark shadow-sm">
+          <div class="card-header bg-light border-bottom fw-bold" data-i18n="manage.clients.title">Bağlı İstemciler</div>
+          <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th data-i18n="manage.clients.col.clid">CLID</th>
+                  <th data-i18n="manage.clients.col.nick">Kullanıcı Adı</th>
+                  <th data-i18n="manage.clients.col.group">Yetki Grubu</th>
+                  <th data-i18n="manage.clients.col.channel">Bulunduğu Oda</th>
+                  <th data-i18n="manage.clients.col.ip">IP Adresi</th>
+                  <th width="260" data-i18n="manage.clients.col.actions">İşlemler</th>
+                </tr>
+              </thead>
+              <tbody id="clientsTableBody">
+                <tr><td colspan="6" class="text-center text-muted" data-i18n="manage.loading">Yükleniyor...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Bans -->
+      <div class="tab-pane fade" id="bans-pane">
+        <div class="card bg-white border text-dark shadow-sm">
+          <div class="card-header bg-light border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold" data-i18n="manage.bans.title">Yasaklı Kullanıcılar</h5>
+            <button class="btn btn-danger btn-sm" onclick="openBanModal()" data-i18n="manage.bans.add">Manuel Ban Ekle</button>
+          </div>
+          <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th data-i18n="manage.bans.col.id">ID</th>
+                  <th data-i18n="manage.bans.col.user">Kullanıcı</th>
+                  <th data-i18n="manage.bans.col.ip">IP Adresi</th>
+                  <th data-i18n="manage.bans.col.duration">Süre</th>
+                  <th data-i18n="manage.bans.col.reason">Sebep</th>
+                  <th width="120" data-i18n="manage.bans.col.action">İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="bansTableBody">
+                <tr><td colspan="6" class="text-center text-muted" data-i18n="manage.loading">Yükleniyor...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Tokens -->
+      <div class="tab-pane fade" id="tokens-pane">
+        <div class="card bg-white border text-dark shadow-sm">
+          <div class="card-header bg-light border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold" data-i18n="manage.tokens.title">Yetki Anahtarları</h5>
+            <button class="btn btn-success btn-sm" onclick="openTokenModal()" data-i18n="manage.tokens.add">Yeni Anahtar Üret</button>
+          </div>
+          <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th data-i18n="manage.tokens.col.token">Token</th>
+                  <th data-i18n="manage.tokens.col.group">Yetki Grubu</th>
+                  <th data-i18n="manage.tokens.col.desc">Açıklama</th>
+                  <th data-i18n="manage.tokens.col.created">Oluşturulma</th>
+                  <th width="120" data-i18n="manage.tokens.col.action">İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="tokensTableBody">
+                <tr><td colspan="5" class="text-center text-muted" data-i18n="manage.loading">Yükleniyor...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 5: Settings -->
+      <div class="tab-pane fade" id="settings-pane">
+        <div class="card bg-white border text-dark shadow-sm">
+          <div class="card-header bg-light border-bottom fw-bold" data-i18n="manage.settings.title">Sunucu Ayarları</div>
+          <div class="card-body">
+            <div id="settingsAlert" class="alert alert-danger d-none"></div>
+            <form id="settingsForm">
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-bold" data-i18n="manage.settings.name">Sunucu Adı</label>
+                  <input type="text" id="settingsName" class="form-control" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-bold" data-i18n="manage.settings.password">Sunucu Şifresi</label>
+                  <input type="password" id="settingsPassword" class="form-control" data-i18n="manage.settings.password_ph" data-i18n-target="placeholder" placeholder="Şifresiz için boş bırakın">
+                </div>
+              </div>
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-bold" data-i18n="manage.settings.max_clients">Maksimum Kullanıcı</label>
+                  <input type="number" id="settingsMaxClients" class="form-control" value="32" min="1" max="1000">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-bold" data-i18n="manage.settings.reserved">Rezerve Slotlar</label>
+                  <input type="number" id="settingsReservedSlots" class="form-control" value="0" min="0">
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold" data-i18n="manage.settings.welcome">Karşılama Mesajı</label>
+                <textarea id="settingsDesc" class="form-control" rows="3" placeholder="Welcome to TeamSpeak"></textarea>
+              </div>
+              <button type="button" class="btn btn-primary" onclick="saveSettings()" data-i18n="manage.settings.save">Ayarları Kaydet</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Channel Modal -->
+  <div class="modal fade" id="addChannelModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content bg-white text-dark border">
+        <div class="modal-header border-bottom">
+          <h5 class="modal-title fw-bold" data-i18n="manage.channel.add_title">Yeni Oda Oluştur</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div id="channelAlert" class="alert alert-danger d-none"></div>
+          <form id="addChannelForm">
+            <div class="mb-3">
+              <label class="form-label" data-i18n="manage.channel.name_label">Oda Adı</label>
+              <input type="text" id="channelName" class="form-control" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" data-i18n="manage.channel.topic_label">Konu</label>
+              <input type="text" id="channelTopic" class="form-control">
+            </div>
+            <div class="mb-3">
+              <label class="form-label" data-i18n="manage.channel.password_label">Oda Şifresi</label>
+              <input type="password" id="channelPassword" class="form-control" data-i18n="manage.channel.password_ph" data-i18n-target="placeholder" placeholder="Şifresiz için boş bırakın">
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="manage.btn.cancel">İptal</button>
+          <button type="button" class="btn btn-primary" onclick="addChannel()" data-i18n="manage.btn.create">Oluştur</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Channel Modal -->
+  <div class="modal fade" id="editChannelModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content bg-white text-dark border">
+        <div class="modal-header border-bottom">
+          <h5 class="modal-title fw-bold" data-i18n="manage.channel.edit_title">Oda Düzenle</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="editCid">
+          <div class="mb-3">
+            <label class="form-label" data-i18n="manage.channel.name_label">Oda Adı</label>
+            <input type="text" id="editChannelName" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" data-i18n="manage.channel.topic_label">Konu</label>
+            <input type="text" id="editChannelTopic" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" data-i18n="manage.channel.password_label">Oda Şifresi</label>
+            <input type="password" id="editChannelPassword" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" data-i18n="manage.channel.maxclients_label">Maksimum Kullanıcı</label>
+            <input type="number" id="editChannelMaxClients" class="form-control" value="-1">
+          </div>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="manage.btn.cancel">İptal</button>
+          <button type="button" class="btn btn-primary" onclick="submitEditChannel()" data-i18n="manage.btn.save">Kaydet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ban User Modal -->
+  <div class="modal fade" id="banUserModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content bg-white text-dark border">
+        <div class="modal-header border-bottom">
+          <h5 class="modal-title fw-bold" data-i18n="manage.ban.title">Kullanıcı Yasakla</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="banClid">
+          <div class="mb-3">
+            <label class="form-label" data-i18n="manage.ban.nick_label">Kullanıcı Adı</label>
+            <input type="text" id="banNickname" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" data-i18n="manage.ban.ip_label">IP Adresi</label>
+            <input type="text" id="banIp" class="form-control" value="127.0.0.1">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" data-i18n="manage.ban.duration_label">Süre</label>
+            <select id="banDuration" class="form-select">
+              <option value="Süresiz" data-i18n="manage.ban.dur.permanent">Süresiz</option>
+              <option value="1 Saat" data-i18n="manage.ban.dur.1h">1 Saat</option>
+              <option value="1 Gün" data-i18n="manage.ban.dur.1d">1 Gün</option>
+              <option value="7 Gün" data-i18n="manage.ban.dur.7d">7 Gün</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" data-i18n="manage.ban.reason_label">Sebep</label>
+            <input type="text" id="banReason" class="form-control" value="Yönetici tarafından yasaklandı">
+          </div>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="manage.btn.cancel">İptal</button>
+          <button type="button" class="btn btn-danger" onclick="submitBanUser()" data-i18n="manage.ban.btn">Yasakla</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      loadServerManage();
+    });
+  </script>
+</body>
+</html>

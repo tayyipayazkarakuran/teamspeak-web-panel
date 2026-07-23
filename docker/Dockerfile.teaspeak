@@ -1,0 +1,51 @@
+FROM debian:bullseye-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    openssl \
+    libstdc++6 \
+    sqlite3 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create teaspeak user
+ARG uid=4242
+ARG gid=4242
+RUN groupadd -g ${gid} teaspeak && \
+    useradd -M -u ${uid} -g ${gid} -d /opt/teaspeak -s /sbin/nologin teaspeak
+
+WORKDIR /opt/teaspeak
+
+# Copy TeaSpeak files
+COPY teaspeakfiles/TeaSpeakServer .
+COPY teaspeakfiles/libs/ ./libs/
+COPY teaspeakfiles/certs/ ./certs/
+COPY teaspeakfiles/resources/ ./resources/
+COPY teaspeakfiles/buildVersion.txt .
+COPY teaspeakfiles/commanddocs/ ./commanddocs/
+COPY teaspeakfiles/geoloc/ ./geoloc/
+COPY teaspeakfiles/providers/ ./providers/
+COPY teaspeakfiles/teastart_minimal.sh .
+
+# Create data subdirectories (matches official image structure)
+RUN mkdir -p /opt/teaspeak/logs \
+    /opt/teaspeak/files \
+    /opt/teaspeak/database \
+    /opt/teaspeak/config \
+    /opt/teaspeak/crash_dumps \
+    && echo "" > /opt/teaspeak/config/config.yml \
+    && ln -sf /opt/teaspeak/config/config.yml /opt/teaspeak/config.yml \
+    && chmod +x /opt/teaspeak/TeaSpeakServer /opt/teaspeak/teastart_minimal.sh \
+    && chown -R teaspeak:teaspeak /opt/teaspeak
+
+# Default ports (will be mapped differently per container)
+EXPOSE 9987/udp 10011/tcp 30011/tcp
+
+# Each subdirectory is a separate volume (matches official approach)
+VOLUME ["/opt/teaspeak/logs", "/opt/teaspeak/files", "/opt/teaspeak/database", "/opt/teaspeak/config", "/opt/teaspeak/crash_dumps", "/opt/teaspeak/certs"]
+
+ENV LD_LIBRARY_PATH="/opt/teaspeak/libs" EVENT_NOEPOLL=1
+
+COPY docker/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["-Pvoice.default_port=9987", "-Pbinding.query.port=10011", "-Pbinding.file.port=30011", "-Pbinding.voice.default_host=0.0.0.0", "-Pbinding.query.host=0.0.0.0", "-Pbinding.file.host=0.0.0.0", "-Pgeneral.database.url=sqlite://database/TeaData.sqlite"]

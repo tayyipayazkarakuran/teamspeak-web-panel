@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yönetici Paneli - TeamSpeak Server Manager</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-light text-dark">
+  <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand fw-bold text-primary fs-4" href="index.html">
+        TeamSpeak <span class="text-dark">Manager</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item"><a class="nav-link text-dark" href="index.html" data-i18n="nav.public_servers">Sunucu Listesi</a></li>
+          <li class="nav-item"><a class="nav-link text-dark" href="servers.html" data-i18n="nav.my_servers">Sunucularım</a></li>
+          <li class="nav-item"><a class="nav-link text-dark" href="ports.html" data-i18n="nav.port_pool">Port Havuzu</a></li>
+          <li class="nav-item"><a class="nav-link text-warning fw-bold active" href="admin.html" data-i18n="nav.admin">Yönetici Paneli</a></li>
+        </ul>
+        <div id="authNav" class="d-flex align-items-center"></div>
+        <button id="langSwitchBtn" class="btn btn-outline-secondary btn-sm ms-2" onclick="toggleLang()">EN</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="fw-bold mb-1" data-i18n="admin.title">Sistem Yönetici Paneli</h2>
+        <p class="text-muted mb-0" data-i18n="admin.desc">Tüm kullanıcıları, sunucuları ve port havuzunu buradan yönetebilirsiniz.</p>
+      </div>
+      <button class="btn btn-outline-primary btn-sm" onclick="loadAdminPanel()" data-i18n="admin.refresh">Yenile</button>
+    </div>
+
+    <!-- System Stats Cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-3">
+        <div class="stat-card p-3">
+          <div class="text-muted small" data-i18n="admin.stat.users">Kayıtlı Kullanıcılar</div>
+          <div class="fs-2 fw-bold text-info" id="statUsers">0</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card p-3">
+          <div class="text-muted small" data-i18n="admin.stat.total">Toplam Sunucu</div>
+          <div class="fs-2 fw-bold text-primary" id="statTotalServers">0</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card p-3">
+          <div class="text-muted small" data-i18n="admin.stat.running">Çalışan Sunucu</div>
+          <div class="fs-2 fw-bold text-success" id="statRunningServers">0</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card p-3">
+          <div class="text-muted small" data-i18n="admin.stat.free_ports">Boş Port Bloğu</div>
+          <div class="fs-2 fw-bold text-warning" id="statFreePorts">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Management -->
+    <div class="card bg-white border text-dark shadow-sm mb-4">
+      <div class="card-header bg-light border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold" data-i18n="admin.users.title">Kullanıcı Yönetimi</h5>
+        <span class="badge bg-secondary" id="userCountBadge">0</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th data-i18n="admin.users.col.id">ID</th>
+                <th data-i18n="admin.users.col.username">Kullanıcı Adı</th>
+                <th data-i18n="admin.users.col.role">Rol</th>
+                <th data-i18n="admin.users.col.servers">Sunucu Sayısı</th>
+                <th data-i18n="admin.users.col.created">Kayıt Tarihi</th>
+                <th width="220" data-i18n="admin.users.col.actions">İşlemler</th>
+              </tr>
+            </thead>
+            <tbody id="adminUsersTableBody">
+              <tr><td colspan="6" class="text-center text-muted" data-i18n="admin.loading">Yükleniyor...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- All Servers -->
+    <div class="card bg-white border text-dark shadow-sm">
+      <div class="card-header bg-light border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold" data-i18n="admin.servers.title">Tüm Sunucuların Kontrolü</h5>
+        <span class="badge bg-primary" id="serverCountBadge">0</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th data-i18n="admin.servers.col.id">ID</th>
+                <th data-i18n="admin.servers.col.name">Sunucu Adı</th>
+                <th data-i18n="admin.servers.col.owner">Sahibi</th>
+                <th data-i18n="admin.servers.col.voice">Voice</th>
+                <th data-i18n="admin.servers.col.query">Query</th>
+                <th data-i18n="admin.servers.col.status">Durum</th>
+                <th width="300" data-i18n="admin.servers.col.actions">Yönetim</th>
+              </tr>
+            </thead>
+            <tbody id="adminServersTableBody">
+              <tr><td colspan="7" class="text-center text-muted" data-i18n="admin.loading">Yükleniyor...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logs Modal -->
+  <div class="modal fade" id="logsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content bg-white text-dark border">
+        <div class="modal-header border-bottom">
+          <h5 class="modal-title fw-bold" id="logsModalTitle" data-i18n="common.server_logs">Konteyner Logları</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <pre id="logsContent" class="bg-dark text-success p-3 rounded font-monospace" style="max-height: 400px; overflow-y: auto; font-size: 0.85rem;"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      loadAdminPanel();
+    });
+  </script>
+</body>
+</html>

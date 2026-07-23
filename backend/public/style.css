@@ -1,0 +1,112 @@
+/* ─── Global Clean Light Theme ──────────────────────────────── */
+body {
+  background-color: #f8f9fa;
+  color: #212529;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+}
+
+/* Navbar */
+.navbar {
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.navbar-brand {
+  font-weight: 700;
+}
+
+/* Cards & Panels */
+.card {
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.stat-card {
+  background-color: #ffffff;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+/* Status Badges */
+.status-badge {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.status-running {
+  background-color: #198754;
+}
+.status-stopped {
+  background-color: #dc3545;
+}
+.status-error {
+  background-color: #fd7e14;
+}
+
+/* Port Grid */
+.port-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.port-block {
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #dee2e6;
+  font-size: 0.75rem;
+  background-color: #ffffff;
+  text-align: center;
+}
+.port-block.free {
+  border-color: #198754;
+  background-color: #f8fff9;
+  color: #198754;
+}
+.port-block.in_use {
+  border-color: #0d6efd;
+  background-color: #f0f7ff;
+  color: #0d6efd;
+}
+
+/* Action Buttons */
+.btn-action-group .btn {
+  padding: 0.2rem 0.45rem;
+  font-size: 0.78rem;
+}
+
+/* Channel Tree View */
+.channel-tree {
+  font-family: inherit;
+}
+.channel-item {
+  background: #ffffff;
+  color: #212529;
+  padding: 10px 14px;
+  border-radius: 6px;
+  margin-bottom: 8px;
+  border: 1px solid #dee2e6;
+  border-left: 4px solid #0d6efd;
+}
+.channel-item .channel-name {
+  font-weight: 600;
+  font-size: 1rem;
+}
+.channel-item .channel-topic {
+  font-size: 0.85rem;
+  color: #6c757d;
+}
+.client-item {
+  background: #f8f9fa;
+  color: #198754;
+  padding: 6px 12px;
+  border-radius: 6px;
+  margin-left: 20px;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid #e9ecef;
+}

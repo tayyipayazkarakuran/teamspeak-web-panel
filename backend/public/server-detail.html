@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sunucu Detayı - TeamSpeak Server Manager</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-light text-dark">
+  <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand fw-bold text-primary fs-4" href="index.html">
+        TeamSpeak <span class="text-dark">Manager</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item"><a class="nav-link text-dark" href="index.html" data-i18n="nav.public_servers">Sunucu Listesi</a></li>
+          <li class="nav-item"><a class="nav-link text-dark" href="servers.html" data-i18n="nav.my_servers">Sunucularım</a></li>
+          <li class="nav-item"><a class="nav-link text-dark" href="ports.html" data-i18n="nav.port_pool">Port Havuzu</a></li>
+        </ul>
+        <div id="authNav" class="d-flex align-items-center"></div>
+        <button id="langSwitchBtn" class="btn btn-outline-secondary btn-sm ms-2" onclick="toggleLang()">EN</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container my-4">
+    <div id="detailLoading" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-2 text-muted" data-i18n="detail.loading">Canlı sunucu verileri alınıyor...</p>
+    </div>
+
+    <div id="detailContent" class="d-none">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h2 class="fw-bold mb-1" id="serverDetailName">Yükleniyor...</h2>
+          <p class="text-muted mb-0" id="serverDetailDesc"></p>
+          <small class="text-muted" id="serverDetailOwner"></small>
+        </div>
+        <div class="d-flex gap-2">
+          <a id="connectBtn" href="#" class="btn btn-primary btn-lg" data-i18n="detail.connect">Bağlan</a>
+          <button id="manageBtn" class="btn btn-warning btn-lg d-none" data-i18n="detail.manage">Yönet</button>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <!-- Live Tree -->
+        <div class="col-lg-5">
+          <div class="card bg-white border text-dark shadow-sm h-100">
+            <div class="card-header bg-light border-bottom d-flex justify-content-between align-items-center">
+              <span class="fw-bold" data-i18n="detail.online_tree">Canlı Oda ve Kullanıcı Ağacı</span>
+              <span class="badge bg-primary" id="onlineBadge">0 / 0 Online</span>
+            </div>
+            <div class="card-body" id="channelTree" style="min-height:200px;">
+              <p class="text-muted" data-i18n="detail.no_channels">Henüz oda oluşturulmamış.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Server Info -->
+        <div class="col-lg-7">
+          <div class="card bg-white border text-dark shadow-sm">
+            <div class="card-header bg-light border-bottom fw-bold d-flex justify-content-between align-items-center">
+              <span data-i18n="detail.server_info">Sunucu Bilgileri</span>
+              <span id="serverDetailStatus"></span>
+            </div>
+            <div class="card-body p-0">
+              <table class="table table-sm table-hover align-middle mb-0">
+                <tbody>
+                  <tr><th class="ps-3" data-i18n="detail.info.id">ID</th><td id="infoId">-</td></tr>
+                  <tr><th class="ps-3" data-i18n="detail.info.address">Adres</th><td id="infoAddress">-</td></tr>
+                  <tr><th class="ps-3" data-i18n="detail.info.version">Versiyon</th><td id="infoVersion">-</td></tr>
+                  <tr><th class="ps-3" data-i18n="detail.info.platform">Platform</th><td id="infoPlatform">-</td></tr>
+                  <tr><th class="ps-3" data-i18n="detail.info.license">Lisans</th><td id="infoLicense">No License</td></tr>
+                  <tr><th class="ps-3" data-i18n="detail.info.uptime">Çalışma Süresi</th><td id="infoUptime">-</td></tr>
+                  <tr><th class="ps-3" data-i18n="detail.info.clients">Aktif İstemci</th><td id="infoClients">-</td></tr>
+                  <tr><th class="ps-3" data-i18n="detail.info.max_clients">Maks İstemci</th><td id="infoMaxClients">-</td></tr>
+                  <tr><th class="ps-3" data-i18n="detail.info.channels">Kanal Sayısı</th><td id="infoChannels">-</td></tr>
+                  <tr><th class="ps-3" data-i18n="detail.info.voice_port">Voice Port</th><td id="infoVoice">-</td></tr>
+                  <tr><th class="ps-3" data-i18n="detail.info.query_port">Query Port</th><td id="infoQuery">-</td></tr>
+                  <tr><th class="ps-3" data-i18n="detail.info.file_port">File Port</th><td id="infoFile">-</td></tr>
+                  <tr><th class="ps-3" data-i18n="detail.info.created">Oluşturulma</th><td id="infoCreated">-</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Welcome Message -->
+          <div class="card bg-white border text-dark shadow-sm mt-3" id="welcomeCard" style="display:none">
+            <div class="card-header bg-light border-bottom fw-bold" data-i18n="detail.welcome">Karşılama Mesajı</div>
+            <div class="card-body">
+              <p class="mb-0" id="infoWelcome"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      loadServerDetail();
+    });
+  </script>
+</body>
+</html>

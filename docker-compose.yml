@@ -1,0 +1,27 @@
+networks:
+  teamspeak-network:
+    driver: bridge
+    name: teamspeak-network
+
+services:
+  # ─── Management Panel Backend ─────────────────────────────────
+  backend:
+    image: teamspeak-manager:latest
+    container_name: teamspeak-manager
+    ports:
+      - "3001:3000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/app/data
+      - ./backend/src:/app/src
+      - ./backend/public:/app/public
+      - ./teaspeakfiles:/app/teaspeakfiles
+    environment:
+      - PORT=3000
+      - DB_PATH=/app/data/teamspeak.db
+      - DOCKER_SOCK=/var/run/docker.sock
+      - TEASPEAK_IMAGE=teamspeak:latest
+      - NETWORK_NAME=teamspeak-network
+    networks:
+      - teamspeak-network
+    restart: unless-stopped

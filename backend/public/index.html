@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TeamSpeak Server Manager</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-light text-dark">
+  <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand fw-bold text-primary fs-4" href="index.html">
+        TeamSpeak <span class="text-dark">Manager</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item"><a class="nav-link text-primary fw-bold active" href="index.html" data-i18n="nav.public_servers">Sunucu Listesi</a></li>
+          <li class="nav-item"><a class="nav-link text-dark" href="servers.html" data-i18n="nav.my_servers">Sunucularım</a></li>
+          <li class="nav-item"><a class="nav-link text-dark" href="ports.html" data-i18n="nav.port_pool">Port Havuzu</a></li>
+        </ul>
+        <div id="authNav" class="d-flex align-items-center"></div>
+        <button id="langSwitchBtn" class="btn btn-outline-secondary btn-sm ms-2" onclick="toggleLang()">EN</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="fw-bold mb-1" data-i18n="index.title">Sunucu Listesi</h2>
+        <p class="text-muted mb-0" data-i18n="index.desc">Sistemde oluşturulan tüm halka açık TeamSpeak 3 sunucuları.</p>
+      </div>
+      <button class="btn btn-outline-secondary btn-sm" onclick="loadPublicServers()" data-i18n="index.refresh">Yenile</button>
+    </div>
+
+    <div class="card bg-white border text-dark shadow-sm">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th data-i18n="index.col.name">Sunucu Adı</th>
+                <th data-i18n="index.col.owner">Sahibi</th>
+                <th data-i18n="index.col.voice">Voice Port</th>
+                <th data-i18n="index.col.slots">Slot / İstemci</th>
+                <th data-i18n="index.col.status">Durum</th>
+                <th width="220" data-i18n="index.col.connect">Bağlantı</th>
+              </tr>
+            </thead>
+            <tbody id="publicServerTableBody">
+              <tr><td colspan="6" class="text-center text-muted" data-i18n="index.loading">Yükleniyor...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login Modal -->
+  <div class="modal fade" id="loginModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content bg-white text-dark border">
+        <div class="modal-header border-bottom">
+          <h5 class="modal-title fw-bold" data-i18n="common.login">Giriş Yap</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div id="loginError" class="alert alert-danger d-none"></div>
+          <div class="mb-3">
+            <label class="form-label" data-i18n="common.username">Kullanıcı Adı</label>
+            <input type="text" id="loginUsername" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" data-i18n="common.password">Şifre</label>
+            <input type="password" id="loginPassword" class="form-control">
+          </div>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-primary" onclick="login()" data-i18n="common.login">Giriş Yap</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Register Modal -->
+  <div class="modal fade" id="registerModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content bg-white text-dark border">
+        <div class="modal-header border-bottom">
+          <h5 class="modal-title fw-bold" data-i18n="common.register">Üye Ol</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div id="registerError" class="alert alert-danger d-none"></div>
+          <div class="mb-3">
+            <label class="form-label" data-i18n="common.username">Kullanıcı Adı</label>
+            <input type="text" id="regUsername" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" data-i18n="common.password">Şifre</label>
+            <input type="password" id="regPassword" class="form-control">
+          </div>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-success" onclick="register()" data-i18n="common.register">Üye Ol</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
